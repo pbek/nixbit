@@ -13,7 +13,7 @@ Item {
     property int scrollbackLines: -1
     property int currentRunId: -1
 
-    function run(runId, program, args, workingDirectory) {
+    function run(runId, program, args, workingDirectory, saveTerminalSnapshot) {
         reset();
         currentRunId = runId;
 
@@ -21,8 +21,19 @@ Item {
             executable: program,
             arguments: args,
             initialDirectory: workingDirectory,
+            monitorSilence: saveTerminalSnapshot,
+            silenceSeconds: 1,
             scrollbackLines: Math.min(Math.max(pane.scrollbackLines, -1), 100000)
         });
+
+        // Without a raw transcript, look for a password prompt in the rendered
+        // text once output settles, rather than reading the history on every update.
+        if (saveTerminalSnapshot) {
+            session.silenceDetected.connect(function () {
+                var text = session.historyText().trim();
+                processManager.terminalOutputSettled(runId, text.slice(text.lastIndexOf("\n") + 1));
+            });
+        }
 
         session.started.connect(function () {
             processManager.terminalCommandStarted(runId, session.processId);

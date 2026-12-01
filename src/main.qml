@@ -1856,13 +1856,13 @@ ApplicationWindow {
             }
         }
 
-        function onTerminalCommandRequested(runId, program, args, workingDirectory) {
+        function onTerminalCommandRequested(runId, program, args, workingDirectory, saveTerminalSnapshot) {
             if (!root.kwiTerminalAvailable) {
                 processManager.terminalCommandFinished(runId, 127, "", "The embedded terminal is not available");
                 return;
             }
             searchBar.hide();
-            kwiTerminalLoader.item.run(runId, program, args, workingDirectory);
+            kwiTerminalLoader.item.run(runId, program, args, workingDirectory, saveTerminalSnapshot);
         }
 
         function onTerminalCloseRequested(runId) {

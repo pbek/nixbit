@@ -610,14 +610,19 @@ void ProcessManager::startTerminalCommand(const QString &program,
   m_terminalTranscriptFile = nullptr;
 
   const QString bash = QStandardPaths::findExecutable("bash");
-  const QString env = QStandardPaths::findExecutable("env");
-  const QString script = QStandardPaths::findExecutable("script");
+  const bool saveTerminalSnapshot = nhActive();
 
   QString terminalProgram;
   QStringList terminalArguments;
 
   // Run the command through script(1), which keeps a full transcript for the
-  // log file, because the terminal scrollback is limited
+  // log file, because the terminal scrollback is limited. In nh mode, save
+  // the rendered terminal text at exit instead of recording progress redraws.
+  const QString env =
+      saveTerminalSnapshot ? QString() : QStandardPaths::findExecutable("env");
+  const QString script = saveTerminalSnapshot
+                             ? QString()
+                             : QStandardPaths::findExecutable("script");
   if (!bash.isEmpty() && !env.isEmpty() && !script.isEmpty()) {
     auto *transcript = new QTemporaryFile(this);
     transcript->setAutoRemove(true);
@@ -648,7 +653,8 @@ void ProcessManager::startTerminalCommand(const QString &program,
   }
 
   emit terminalCommandRequested(m_terminalRunId, terminalProgram,
-                                terminalArguments, workingDirectory);
+                                terminalArguments, workingDirectory,
+                                saveTerminalSnapshot);
 }
 
 void ProcessManager::setWaitingForPassword(bool waiting) {
@@ -678,15 +684,23 @@ void ProcessManager::checkPasswordPrompt() {
   // password feedback is enabled
   transcript.seek(qMax<qint64>(0, size - 1024));
   const QString tail = QString::fromUtf8(transcript.readAll());
-  const QString lastLine =
-      stripTerminalControls(tail.mid(tail.lastIndexOf('\n') + 1)).trimmed();
+  updatePasswordPrompt(
+      stripTerminalControls(tail.mid(tail.lastIndexOf('\n') + 1)));
+}
 
+void ProcessManager::updatePasswordPrompt(const QString &lastLine) {
   static const QRegularExpression prompt(
       QStringLiteral(
           "(^\\[sudo[^\\]]*\\].*|\\b(password|passwort|passphrase)\\b[^:]*):"
           "\\s*\\**$"),
       QRegularExpression::CaseInsensitiveOption);
-  setWaitingForPassword(prompt.match(lastLine).hasMatch());
+  setWaitingForPassword(prompt.match(lastLine.trimmed()).hasMatch());
+}
+
+void ProcessManager::terminalOutputSettled(int runId, const QString &lastLine) {
+  if (runId == m_terminalRunId && m_terminalRunActive) {
+    updatePasswordPrompt(lastLine);
+  }
 }
 
 void ProcessManager::terminalCommandStarted(int runId, qint64 processId) {

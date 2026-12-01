@@ -123,7 +123,7 @@ QtObject {
         property bool useNh: false
         property bool waitingForPassword: false
         signal commandFinished(int exitCode, string outputFilePath)
-        signal terminalCommandRequested(int runId, string program, var arguments, string workingDirectory)
+        signal terminalCommandRequested(int runId, string program, var arguments, string workingDirectory, bool saveTerminalSnapshot)
         signal terminalCloseRequested(int runId)
         signal terminalResetRequested
         signal pauseRefused(string reason)

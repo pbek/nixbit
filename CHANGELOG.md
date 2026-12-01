@@ -1,5 +1,10 @@
 # Nixbit Changelog
 
+## 1.6.4
+
+- In nh mode, save the terminal text and its retained scrollback when a command
+  exits, rather than recording every progress redraw.
+
 ## 1.6.3
 
 - Show **Built with local changes** for running systems built from a dirty

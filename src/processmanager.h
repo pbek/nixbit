@@ -60,6 +60,7 @@ public:
   // Callbacks from the embedded terminal for a run requested with
   // terminalCommandRequested()
   Q_INVOKABLE void terminalCommandStarted(int runId, qint64 processId);
+  Q_INVOKABLE void terminalOutputSettled(int runId, const QString &lastLine);
   Q_INVOKABLE void terminalCommandFinished(int runId, int exitCode,
                                            const QString &historyText,
                                            const QString &errorString);
@@ -108,7 +109,8 @@ signals:
   void waitingForPasswordChanged();
   void terminalCommandRequested(int runId, const QString &program,
                                 const QStringList &arguments,
-                                const QString &workingDirectory);
+                                const QString &workingDirectory,
+                                bool saveTerminalSnapshot);
   void terminalCloseRequested(int runId);
   void terminalResetRequested();
   void pauseRefused(const QString &reason);
@@ -140,6 +142,7 @@ private:
   void importTerminalTranscript(const QString &historyText);
   QString termEnvPrefix() const;
   void setWaitingForPassword(bool waiting);
+  void updatePasswordPrompt(const QString &lastLine);
   bool nhActive() const;
   QString nhRebuildCommand(const QString &mode, const QString &repoPath,
                            const QString &hostname,
