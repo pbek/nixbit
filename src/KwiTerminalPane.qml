@@ -13,6 +13,16 @@ Item {
     property int scrollbackLines: -1
     property int currentRunId: -1
 
+    signal copyAllRequested
+
+    // Scrollback and screen as plain text, without the padding of blank cells and rows
+    function outputText() {
+        if (!terminal.session) {
+            return "";
+        }
+        return terminal.session.historyText().replace(/[ \t]+$/gm, "").replace(/\s+$/, "");
+    }
+
     function run(runId, program, args, workingDirectory, saveTerminalSnapshot) {
         reset();
         currentRunId = runId;
@@ -110,6 +120,15 @@ Item {
                 onTriggered: terminal.view.copy()
             }
         }
+
+        MenuItem {
+            text: "Copy All Output"
+            icon.name: "edit-copy"
+            enabled: pane.hasSession
+            onTriggered: pane.copyAllRequested()
+        }
+
+        MenuSeparator {}
 
         MenuItem {
             text: "Select All"

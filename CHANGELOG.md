@@ -4,6 +4,10 @@
 
 - In nh mode, save the terminal text and its retained scrollback when a command
   exits, rather than recording every progress redraw.
+- Copy the whole terminal output to the clipboard with the **Copy** button that
+  appears in the top right corner when hovering the output, or with
+  **Copy All Output** in its context menu. This also works for the embedded Kwi
+  terminal, where its scrollback is copied without trailing blank cells.
 
 ## 1.6.3
 

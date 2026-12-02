@@ -1,9 +1,11 @@
 #include "processmanager.h"
+#include <QClipboard>
 #include <QDateTime>
 #include <QDebug>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QGuiApplication>
 #include <QMultiHash>
 #include <QRegularExpression>
 #include <QStandardPaths>
@@ -499,6 +501,10 @@ void ProcessManager::killProcess() {
 }
 
 QString ProcessManager::getHostname() { return QSysInfo::machineHostName(); }
+
+void ProcessManager::copyToClipboard(const QString &text) const {
+  QGuiApplication::clipboard()->setText(text);
+}
 
 bool ProcessManager::startDetached(const QString &program,
                                    const QStringList &arguments,

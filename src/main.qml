@@ -83,6 +83,24 @@ ApplicationWindow {
     // Embedded Kwi terminal state (see KwiTerminalPane.qml)
     readonly property bool kwiTerminalAvailable: kwiTerminalLoader.status === Loader.Ready
     readonly property bool kwiTerminalShown: kwiTerminalAvailable && kwiTerminalLoader.item.hasSession
+    readonly property bool terminalHasOutput: kwiTerminalShown || (processManager !== null && processManager.output.length > 0)
+
+    function terminalOutputText() {
+        if (root.kwiTerminalShown) {
+            return kwiTerminalLoader.item.outputText();
+        }
+        return processManager ? processManager.output : "";
+    }
+
+    function copyTerminalOutput() {
+        var text = terminalOutputText();
+        if (text.length === 0 || !processManager) {
+            return;
+        }
+        processManager.copyToClipboard(text);
+        copyOutputButton.showCopied(text.split("\n").length);
+    }
+
     property bool screenshotNhUsed: false
     readonly property bool nhUsed: screenshotNhUsed || processManager !== null && processManager.useNh && processManager.terminalMode && processManager.nhAvailable
 
@@ -1214,6 +1232,10 @@ ApplicationWindow {
                         border.width: 1
                         radius: Kirigami.Units.cornerRadius
 
+                        HoverHandler {
+                            id: terminalFrameHover
+                        }
+
                         // Optional embedded Kwi terminal, falls back to the text view
                         // below if the org.kde.kwi.terminal module isn't installed
                         Loader {
@@ -1225,6 +1247,15 @@ ApplicationWindow {
                             onLoaded: item.scrollbackLines = Qt.binding(function () {
                                 return processManager ? processManager.maxOutputLines : -1;
                             })
+
+                            Connections {
+                                target: kwiTerminalLoader.item
+                                ignoreUnknownSignals: true
+
+                                function onCopyAllRequested() {
+                                    root.copyTerminalOutput();
+                                }
+                            }
                         }
 
                         ScrollView {
@@ -1316,6 +1347,15 @@ ApplicationWindow {
                                         }
 
                                         MenuItem {
+                                            text: "Copy All Output"
+                                            icon.name: "edit-copy"
+                                            enabled: terminalText.length > 0
+                                            onTriggered: root.copyTerminalOutput()
+                                        }
+
+                                        MenuSeparator {}
+
+                                        MenuItem {
                                             action: Action {
                                                 text: "Select All"
                                                 icon.name: "edit-select-all"
@@ -1370,6 +1410,122 @@ ApplicationWindow {
                                 terminalFlickable.autoScroll = true;
                             }
                             z: 10
+                        }
+
+                        // Copies the whole output of the plain text view or the Kwi terminal,
+                        // shown while the output is hovered to keep it out of the way
+                        AbstractButton {
+                            id: copyOutputButton
+
+                            property bool copied: false
+                            property int copiedLines: 0
+
+                            function showCopied(lines) {
+                                copiedLines = lines;
+                                copied = true;
+                                copiedTimer.restart();
+                                copiedPulse.restart();
+                            }
+
+                            anchors.top: parent.top
+                            anchors.right: parent.right
+                            // Keep clear of the always visible vertical scrollbar
+                            anchors.topMargin: Kirigami.Units.smallSpacing * 2
+                            anchors.rightMargin: Kirigami.Units.gridUnit + Kirigami.Units.smallSpacing * 2
+                            z: 10
+
+                            opacity: copied || hovered || visualFocus || terminalFrameHover.hovered ? 1 : 0
+                            visible: root.terminalHasOutput && opacity > 0
+                            Behavior on opacity {
+                                NumberAnimation {
+                                    duration: Kirigami.Units.shortDuration
+                                    easing.type: Easing.InOutQuad
+                                }
+                            }
+                            Behavior on implicitWidth {
+                                NumberAnimation {
+                                    duration: Kirigami.Units.shortDuration
+                                    easing.type: Easing.OutCubic
+                                }
+                            }
+
+                            // Don't take the focus from the terminal, e.g. while it waits for a password
+                            focusPolicy: Qt.TabFocus
+                            hoverEnabled: true
+                            text: copied ? "Copied" : "Copy"
+                            leftPadding: Kirigami.Units.smallSpacing * 2
+                            rightPadding: Kirigami.Units.smallSpacing * 2
+                            topPadding: Kirigami.Units.smallSpacing
+                            bottomPadding: Kirigami.Units.smallSpacing
+                            Accessible.name: "Copy all output"
+                            Accessible.description: ToolTip.text
+
+                            ToolTip.visible: hovered
+                            ToolTip.delay: Kirigami.Units.toolTipDelay
+                            ToolTip.text: copied ? "Copied " + copiedLines + (copiedLines === 1 ? " line" : " lines") + " to the clipboard" : "Copy all output to the clipboard"
+
+                            onClicked: root.copyTerminalOutput()
+
+                            contentItem: RowLayout {
+                                spacing: Kirigami.Units.smallSpacing
+
+                                Kirigami.Icon {
+                                    id: copyOutputIcon
+                                    Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                                    Layout.preferredHeight: Kirigami.Units.iconSizes.small
+                                    source: copyOutputButton.copied ? "checkmark" : "edit-copy"
+                                    isMask: true
+                                    color: copyOutputButton.copied ? "#3fb950" : "#c9d1d9"
+
+                                    SequentialAnimation {
+                                        id: copiedPulse
+                                        NumberAnimation {
+                                            target: copyOutputIcon
+                                            property: "scale"
+                                            to: 1.3
+                                            duration: Kirigami.Units.shortDuration
+                                            easing.type: Easing.OutQuad
+                                        }
+                                        NumberAnimation {
+                                            target: copyOutputIcon
+                                            property: "scale"
+                                            to: 1
+                                            duration: Kirigami.Units.longDuration
+                                            easing.type: Easing.OutBack
+                                        }
+                                    }
+                                }
+
+                                Label {
+                                    text: copyOutputButton.text
+                                    font: Kirigami.Theme.smallFont
+                                    color: copyOutputButton.copied ? "#3fb950" : "#c9d1d9"
+                                }
+                            }
+
+                            background: Rectangle {
+                                radius: Kirigami.Units.cornerRadius
+                                color: copyOutputButton.pressed ? "#30363d" : copyOutputButton.hovered ? "#21262d" : "#161b22"
+                                border.width: 1
+                                border.color: copyOutputButton.visualFocus ? Kirigami.Theme.highlightColor : copyOutputButton.copied ? "#238636" : "#30363d"
+
+                                Behavior on color {
+                                    ColorAnimation {
+                                        duration: Kirigami.Units.shortDuration
+                                    }
+                                }
+                                Behavior on border.color {
+                                    ColorAnimation {
+                                        duration: Kirigami.Units.shortDuration
+                                    }
+                                }
+                            }
+
+                            Timer {
+                                id: copiedTimer
+                                interval: 2000
+                                onTriggered: copyOutputButton.copied = false
+                            }
                         }
                     }
 

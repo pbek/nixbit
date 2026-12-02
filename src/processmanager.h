@@ -76,6 +76,7 @@ public:
                                  const QStringList &arguments = QStringList(),
                                  const QString &workingDirectory = QString());
   Q_INVOKABLE void clearOutput();
+  Q_INVOKABLE void copyToClipboard(const QString &text) const;
   Q_INVOKABLE void pauseProcess();
   Q_INVOKABLE void resumeProcess();
   Q_INVOKABLE void runNixosRebuildBuild(const QString &repoPath,
