@@ -238,8 +238,9 @@ hosts:
 With the revision in place, the main window and the tray icon show:
 
 - **Up to date** (green check mark): the running system was built from the latest fetched commit
-- **Switch needed** (orange arrow): the repository is up to date, but the running system was built
-  from another commit, e.g. after a build or a boot rebuild that wasn't activated yet
+- **Switch needed** (muted gray arrow in the tray): the repository is up to date, but the running
+  system was built from another commit, e.g. after ignoring updates or after a boot rebuild
+  that wasn't activated yet
 
 The "Updates" row shows the latest fetched commit, and the "Running system" row
 the commit the running system was built from. Hover over them for an

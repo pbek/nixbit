@@ -1,5 +1,10 @@
 # Nixbit Changelog
 
+## 1.6.5
+
+- Use a muted gray tray arrow when the repository is up to date but its latest
+  configuration isn't active, so ignoring updates doesn't leave an orange badge.
+
 ## 1.6.4
 
 - In nh mode, save the terminal text and its retained scrollback when a command

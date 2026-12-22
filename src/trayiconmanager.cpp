@@ -109,6 +109,7 @@ void TrayIconManager::createTrayIcon() {
 
 void TrayIconManager::updateIcon() {
   const int commitsBehind = m_currentCommitsBehind;
+  const QColor mutedBadgeColor(0x7f, 0x8c, 0x8d);
   QIcon icon;
 
   QString debugSuffix = m_debugMode ? " (Debug Mode)" : "";
@@ -132,11 +133,11 @@ void TrayIconManager::updateIcon() {
   } else if (commitsBehind == 0 &&
              m_systemStatus == SystemUpdateStatus::State::NeedsActivation) {
     // The repository is current, but the running system was built from
-    // another commit (orange badge with an upward arrow)
+    // another commit (muted badge with an upward arrow)
     icon = createStatusIcon(snowflakePrimaryColor(), snowflakeSecondaryColor(),
-                            QColor(0xf6, 0x74, 0x00), Badge::Pending);
+                            mutedBadgeColor, Badge::Pending);
     m_trayIcon->setToolTip(
-        QString("Nixbit - Switch needed to activate the latest configuration%1")
+        QString("Nixbit - Latest configuration is not active%1")
             .arg(debugSuffix));
   } else if (commitsBehind == 0 &&
              m_systemStatus == SystemUpdateStatus::State::Current) {
@@ -147,7 +148,7 @@ void TrayIconManager::updateIcon() {
   } else if (commitsBehind == 0) {
     // Only the repository can be verified (muted check badge)
     icon = createStatusIcon(snowflakePrimaryColor(), snowflakeSecondaryColor(),
-                            QColor(0x7f, 0x8c, 0x8d), Badge::Check);
+                            mutedBadgeColor, Badge::Check);
     m_trayIcon->setToolTip(
         QString("Nixbit - Repository up to date (%1)%2")
             .arg(m_systemStatus == SystemUpdateStatus::State::LocalChanges
